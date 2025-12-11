@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id        Int              @id @default(autoincrement())
+  nickname  String           @unique
+  rating    Int              @default(1200)
+  createdAt DateTime         @default(now())
+  matchesA  Match[]          @relation("PlayerA")
+  matchesB  Match[]          @relation("PlayerB")
+  wins      Match[]          @relation("Winner")
+  history   RatingHistory[]
+}
+
+model Tournament {
+  id        Int      @id @default(autoincrement())
+  name      String
+  startDate DateTime
+  endDate   DateTime?
+  matches   Match[]
+  createdAt DateTime @default(now())
+}
+
+model Match {
+  id           Int       @id @default(autoincrement())
+  playerAId    Int
+  playerBId    Int
+  scoreA       Int
+  scoreB       Int
+  winnerId     Int
+  tournamentId Int?
+  playedAt     DateTime  @default(now())
+
+  playerA      Player    @relation("PlayerA", fields: [playerAId], references: [id])
+  playerB      Player    @relation("PlayerB", fields: [playerBId], references: [id])
+  winner       Player    @relation("Winner", fields: [winnerId], references: [id])
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id])
+  ratingChanges RatingHistory[]
+}
+
+model RatingHistory {
+  id        Int      @id @default(autoincrement())
+  playerId  Int
+  matchId   Int
+  oldRating Int
+  newRating Int
+  change    Int
+  createdAt DateTime @default(now())
+
+  player    Player   @relation(fields: [playerId], references: [id])
+  match     Match    @relation(fields: [matchId], references: [id])
+}
